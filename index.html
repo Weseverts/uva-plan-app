@@ -791,7 +791,9 @@ document.addEventListener("change",async e=>{if(e.target.id!=="importFile")retur
   try{const d=JSON.parse(await f.text());if(d.format!=="uva-plan-data")throw new Error("Not a plan data file");
     delete d.computed;delete d.format;delete d.formatVersion;delete d.exported;
     const base=blankProp();const merged=Object.assign(base,d);if(!merged.id)merged.id=uid();
-    if(DB.props[merged.id]&&!confirm("This property is already on this device. Replace it with the file?")){e.target.value="";return}
+    // Never silently keep the device copy (confirm() is blocked in some apps): the file wins, and the device copy is kept as a backup if it differs.
+    const prev=DB.props[merged.id];
+    if(prev&&JSON.stringify(prev.stands)!==JSON.stringify(merged.stands)){const bk=JSON.parse(JSON.stringify(prev));bk.id=uid();bk.backupOf=merged.id;if(bk.owners&&bk.owners[0])bk.owners[0].name=(bk.owners[0].name||"Property")+" (device copy before import)";DB.props[bk.id]=bk}
     DB.props[merged.id]=merged;DB.current=merged.id;P=merged;tab="property";standIdx=0;persist();render();
   }catch(err){alert("Couldn't open that file: "+err.message)}
   e.target.value="";
