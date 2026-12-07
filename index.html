@@ -149,7 +149,7 @@ function blankStand(n){return {
   system:"", objective:"", standAge:"", rotationAge:"", diamObjectives:"", cuttingCycle:"", guide:"",
   treatments:[], noActivity:false, noActivityReason:"", fieldNotes:""
 }}
-function blankTreatment(){return {id:uid(), year:"", code:"", season:"", pct:"100", description:"", residualSpecies:"", canopyPosition:"", residualBA:"", groupSize:"", retention:"", regenGoals:"", cohorts:"", legacy:"", targets:"", retainChars:"", invasiveNeeded:"", groupType:"", groupPct:"", invasiveControl:"", ampRemediation:"", amendReason:"", priorTreatment:"", priorYear:""}}
+function blankTreatment(){return {id:uid(), year:"", code:"", season:"", pct:"100", description:"", residualSpecies:"", canopyPosition:"", residualBA:"", groupSize:"", retention:"", regenGoals:"", cohorts:"", legacy:"", targets:"", retainChars:"", invasiveNeeded:"", groupType:"", groupPct:"", invasiveControl:"", ampRemediation:"", amendReason:"", priorTreatment:"", priorYear:"", cropTPA:"", qFactor:"", betweenGroups:"", species:""}}
 function blankProp(){return {
   id:uid(), created:new Date().toISOString(), updated:null,
   plan:{types:["Update"], startYear:String(thisYear+1), expirationYear:"", submissionDate:"", amendmentSummary:"", subcats:["Productive Forestland"], amendment:{kinds:[],parcel:[],mapChanged:false}},
@@ -176,6 +176,13 @@ const SPECIES=LIST("dl-species").concat(["Norway spruce","Scotch pine","Other ha
 const NCOMM_G={"Upland forests: spruce-fir-northern hardwood": ["Subalpine Krummholz", "Montane Spruce-Fir Forest", "Montane Fir Forest", "Montane Spruce Forest", "Lowland Spruce-Fir Forest", "Well-Drained Lowland Spruce-Fir Forest", "Montane Yellow Birch-Red Spruce Forest", "Montane Yellow Birch-Sugar Maple-Red Spruce Forest", "Red Spruce-Northern Hardwood Forest", "Red Spruce-Heath Rocky Ridge", "Boreal Talus Woodland", "Cold Air Talus Woodland"], "Upland forests: northern hardwood": ["Northern Hardwood Forest", "Beech-Red Maple-Hemlock Hardwood Forest", "Sugar Maple-White Ash-Jack-in-the-pulpit Forest", "Yellow Birch-Northern Hardwood Forest", "White Pine-Northern Hardwood Forest", "Rich Northern Hardwood Forest", "Dry Rich Northern Hardwood Forest", "Red Oak-Northern Hardwood Forest", "Hemlock Forest", "Hemlock-Red Spruce Forest", "Hemlock-Northern Hardwood Forest", "Hemlock-White Pine-Northern Hardwood Forest", "Hemlock-Yellow Birch Forest"], "Upland forests: oak-pine-northern hardwood": ["Red Pine Forest", "Northern Hardwood Talus Woodland", "Limestone Bluff Cedar-Pine Forest", "Dry Oak-Maple Limestone Forest", "Dry Oak-Hickory-Hophornbeam Forest", "Sugar Maple-Hophornbeam Forest", "Pitch Pine-Oak-Heath Rocky Summit", "Red Cedar Woodland", "Dry Chestnut Oak Woodland", "Dry Oak Forest", "Dry Red Oak-White Pine Forest", "Dry Red Oak-White Pine Woodland", "Dry Transition Hemlock Forest", "Dry Hemlock-Oak Forest", "Mesic Maple-Ash-Hickory-Oak Forest", "Mesic Clayplain Forest", "Sand-Over-Clay Forest", "Dry Pine-Oak-Heath Sandplain Forest", "Mesic Pine-Oak Sandplain Forest", "Oak-Black Birch Talus Woodland", "Oak-Maple Limestone Talus Woodland"], "Floodplain forests": ["Boreal Floodplain Forest", "Silver Maple-Ostrich Fern Floodplain Forest", "Silver Maple-Sensitive Fern Floodplain Forest", "Sugar Maple Floodplain Forest", "Lakeside Floodplain Forest"], "Hardwood swamps": ["Calcareous Red Maple-Tamarack Swamp", "Red Maple-Northern White Cedar Swamp", "Red Maple-Black Ash Seepage Swamp", "Maple-Green Ash Swamp", "Red Maple-Sphagnum Basin Swamp", "Red Maple-Black Gum Basin Swamp", "Red Maple-White Pine-Huckleberry Swamp", "Wet Clayplain Forest", "Wet Sand-Over-Clay Forest", "Northern Hardwood Seepage Forest", "Montane Seepage Forest", "Hemlock Seepage Forest", "Black Ash Seepage Woodland"], "Softwood swamps": ["Northern White Cedar Swamp", "Northern White Cedar Seepage Forest", "Boreal Cedar-Sphagnum Basin Swamp", "Red Spruce-Cinnamon Fern Swamp", "Spruce-Fir-Tamarack Swamp", "Black Spruce Swamp", "Hemlock-Balsam Fir-Black Ash Seepage Swamp", "Hemlock-Sphagnum Basin Swamp"], "Seeps and vernal pools": ["Woodland Seep", "High Elevation Seep", "Vernal Pool"], "Open peatlands": ["Dwarf Shrub Bog", "Black Spruce Woodland Bog", "Pitch Pine Woodland Bog", "Alpine Peatland", "Poor Fen", "Intermediate Fen", "Rich Fen"], "Marshes and sedge meadows": ["Shallow Emergent Marsh", "Sedge Meadow", "Cattail Marsh", "Deep Broadleaf Marsh", "Wild Rice Marsh", "Deep Bulrush Marsh"], "Shrub swamps": ["Alluvial Shrub Swamp", "Alder Swamp", "Alder Peatland", "Sweet Gale Shoreline Swamp", "Lakeside Buttonbush Swamp", "Basin Shrub Swamp", "Buttonbush Basin Swamp", "Highbush Blueberry-Winterberry Holly Basin Swamp"], "Wet shores": ["Outwash Plain Pondshore", "River Mud Shore", "River Sand or Gravel Shore", "River Cobble Shore", "Calcareous Riverside Seep", "Rivershore Grassland", "Lakeshore Grassland"], "Open uplands, cliffs and shores": ["Alpine Meadow", "Boreal Outcrop", "Serpentine Outcrop", "Temperate Acidic Outcrop", "Temperate Calcareous Outcrop", "Boreal Acidic Cliff", "Boreal Calcareous Cliff", "Temperate Acidic Cliff", "Temperate Calcareous Cliff", "Open Talus", "Shale Talus", "Boreal Calcareous Talus", "Riverside Outcrop", "Erosional Bluff", "Lake Shale or Cobble Beach", "Lake Sand Beach", "Sand Dune"], "Not a natural community": ["Successional / old field forest", "Plantation"]};
 const NCOMM=Object.entries(NCOMM_G).flatMap(([g,o])=>[{g},...o]).concat(["Other (describe in notes)"]);
 const SAF_TYPES=["SAF 5 – Balsam fir", "SAF 12 – Black spruce", "SAF 13 – Black spruce–tamarack", "SAF 15 – Red pine", "SAF 16 – Aspen", "SAF 17 – Pin cherry", "SAF 18 – Paper birch", "SAF 19 – Gray birch–red maple", "SAF 20 – White pine–northern red oak–red maple", "SAF 21 – Eastern white pine", "SAF 22 – White pine–hemlock", "SAF 23 – Eastern hemlock", "SAF 24 – Hemlock–yellow birch", "SAF 25 – Sugar maple–beech–yellow birch", "SAF 26 – Sugar maple–basswood", "SAF 27 – Sugar maple", "SAF 28 – Black cherry–maple", "SAF 30 – Red spruce–yellow birch", "SAF 31 – Red spruce–sugar maple–beech", "SAF 32 – Red spruce", "SAF 33 – Red spruce–balsam fir", "SAF 35 – Paper birch–red spruce–balsam fir", "SAF 37 – Northern white-cedar", "SAF 38 – Tamarack", "SAF 39 – Black ash–American elm–red maple", "SAF 44 – Chestnut oak", "SAF 45 – Pitch pine", "SAF 46 – Eastern redcedar", "SAF 51 – White pine–chestnut oak", "SAF 52 – White oak–black oak–northern red oak", "SAF 53 – White oak", "SAF 55 – Northern red oak", "SAF 60 – Beech–sugar maple", "SAF 62 – Silver maple–American elm", "SAF 63 – Cottonwood", "SAF 107 – White spruce", "SAF 108 – Red maple", "SAF 110 – Black oak"];
+// Treatment codes grouped for the dropdown; kind decides which prescription fields show (2026 UVA plan standards + FPR checklist).
+const TRT_GROUPS=[["Intermediate treatments",["T","RT","CTR","TSI","SC"]],["Even-aged regeneration",["CC","PC","STC","PCSW","RSW","RSWR","OSR","SWR"]],["Uneven-aged regeneration",["STS","GS","RGS","EGG","CCIS"]],["Other",["INV","AMP","NONE"]]];
+const TRT_LABEL=Object.fromEntries(LIST("dl-trt").map(v=>[v,(document.querySelector(`#dl-trt option[value="${v}"]`)||{}).textContent||v]));
+const TRT_OPTS=TRT_GROUPS.flatMap(([g,cs])=>[{g},...cs.map(c=>({v:c,l:TRT_LABEL[c]||c}))]);
+function trtKind(c){return ({INV:"inv",AMP:"amp",NONE:"none",STS:"sts",CTR:"ctr",GS:"group",RGS:"group",EGG:"group",CCIS:"group",CC:"patch",PC:"patch",STC:"shelter",PCSW:"shelter",RSW:"shelter",RSWR:"shelter",OSR:"shelter",SWR:"shelter",T:"inter",RT:"inter",TSI:"inter",SC:"inter"})[c]||(c?"inter":"")}
+const GUIDES=["Silvicultural Guide for Northern Hardwoods in the Northeast (Leak, Yamasaki & Holleran 2014, GTR NRS-132)","Silvicultural Guide for Northern Hardwood Types in the Northeast (Leak, Solomon & DeBald 1987, NE-603)","A Silvicultural Guide for Spruce-Fir in the Northeast (Frank & Bjorkbom 1973, GTR NE-6)","A Silvicultural Guide for White Pine in the Northeast (Lancaster & Leak 1978, GTR NE-41)","Crop Tree Management in Eastern Hardwoods (Perkey, Wilkins & Smith 1994, NA-TP-19-93)"];
+function planYears(){const y0=parseInt(P.plan.startYear)||thisYear;return Array.from({length:10},(_,k)=>String(y0+k))}
 const INVASIVES=["Honeysuckle (bush)","Common buckthorn","Glossy buckthorn","Japanese barberry","Oriental bittersweet","Multiflora rose","Japanese knotweed","Garlic mustard","Burning bush","Norway maple","Wild chervil","Goutweed","Black swallowwort","Common reed (Phragmites)","Purple loosestrife","Other"];
 const REGEN_STOCK=["Well stocked","Moderately stocked","Poorly stocked","Not stocked / absent"];
 const REGEN_DIST=["Uniform throughout","Patchy","Only in gaps & openings","Absent"];
@@ -212,6 +219,7 @@ function migrateProp(p){
     if(st.ampObserved==null)st.ampObserved=AMP_LEGACY[st.ampStatus]||"";
     ["narrative","prevActivity","prevYear","regenClass","amendScope","amendReason","ampDescription","ampRemediation"].forEach(k=>{if(st[k]==null)st[k]=""});
     (st.diam||[]).forEach(d=>{if(d.ags==null)d.ags=""});
+    (st.treatments||[]).forEach(t=>{["cropTPA","qFactor","betweenGroups","species","groupType","groupPct","retention","regenGoals","retainChars","targets","invasiveNeeded","residualBA","groupSize"].forEach(k=>{if(t[k]==null)t[k]=""})});
     if(Array.isArray(st.diam)&&st.diam.length&&!st.diam.some(d=>String(d.cls)==="4"))st.diam.unshift({cls:"4",tpa:"",ba:"",ags:"",snags:""});
   });
   if(!p.plan.amendment)p.plan.amendment={kinds:[],parcel:[],mapChanged:false};
@@ -261,7 +269,7 @@ function F(base,def){
   const ph=o.ph?` placeholder="${esc(o.ph)}"`:"";
   const list=o.list?` list="${o.list}"`:"";
   if(type==="ta") inner=`<div class="taw"><textarea id="${id}" data-p="${full}"${ph}${o.big?' class="big"':""}>${esc(val)}</textarea><button type="button" class="mic" data-mic="${full}" title="Dictate" aria-label="Dictate into this box">🎤</button></div>`;
-  else if(type==="sel"){const opts=(o.o||[]).slice();if(val&&typeof val==="string"&&!opts.includes(val))opts.unshift(val);let inG=false;const body=opts.map(x=>{if(x&&typeof x==="object"&&x.g){const h=(inG?"</optgroup>":"")+`<optgroup label="${esc(x.g)}">`;inG=true;return h}return `<option${x===val?" selected":""}>${esc(x)}</option>`}).join("")+(inG?"</optgroup>":"");inner=`<select id="${id}" data-p="${full}"><option value=""></option>${body}</select>`;}
+  else if(type==="sel"){const opts=(o.o||[]).slice();const ov=x=>x&&typeof x==="object"?x.v:x;if(val&&typeof val==="string"&&!opts.some(x=>ov(x)===val))opts.unshift(val);let inG=false;const body=opts.map(x=>{if(x&&typeof x==="object"&&x.g){const h=(inG?"</optgroup>":"")+`<optgroup label="${esc(x.g)}">`;inG=true;return h}if(x&&typeof x==="object")return `<option value="${esc(x.v)}"${x.v===val?" selected":""}>${esc(x.l)}</option>`;return `<option${x===val?" selected":""}>${esc(x)}</option>`}).join("")+(inG?"</optgroup>":"");inner=`<select id="${id}" data-p="${full}"><option value=""></option>${body}</select>`;}
   else if(type==="chk"||type==="radio"){
     const arr=type==="chk"?(Array.isArray(val)?val:(val?o.o:[])):[val];
     inner=`<div class="checks" data-p="${full}" data-mode="${type}">${o.o.map(x=>{const on=arr.includes(x);return `<label class="${on?"on":""}"><input type="${type==="chk"?"checkbox":"radio"}" name="${id}" value="${esc(x)}"${on?" checked":""}>${esc(x)}</label>`}).join("")}</div>`;
@@ -420,9 +428,12 @@ function vStands(){
     ["reserveCondition","Reserve forest condition (RF only)","ta",{wide:true}],["esta","ESTA / special feature documentation","ta",{wide:true}],["notes","Stand notes (access, landings, operability)","ta",{wide:true}]])}
   </section>
   <section class="card ${nonForest?"hide":""}"><h2>Management objectives</h2>${G(b,[
-    ["system","Long range silvicultural objective","sel",{o:["Uneven-aged","Even-aged","Two-aged","Multi-aged / irregular"]}],["cuttingCycle","Cutting cycle (yrs)","n"],["standAge","Present stand age (even-aged)","n"],["rotationAge","Rotation age (even-aged)","n"],
-    ["diamObjectives","Diameter objectives, principal species","t",{wide:true,ph:'White pine 24"+, sugar maple 20"'}],
-    ["objective","Management objective","ta",{wide:true}],["guide","Silvicultural guide / reference","t",{wide:true,ph:"USFS NE-603 (Leak, Yamasaki & Holleran 2014)"}]])}
+    ["system","Long range silvicultural objective","sel",{o:["Even-aged","Two-aged","Uneven-aged","Multi-aged / irregular"]}]])}
+  ${s.system==="Even-aged"?G(b,[["standAge","Present stand age (yrs)","n"],["rotationAge","Rotation age (yrs)","sel",{o:["60","70","80","90","100","110","120","140","160"]}]]):""}
+  ${s.system==="Two-aged"?G(b,[["standAge","Cohort ages, older then younger (yrs)","t",{ph:"80, 15"}],["rotationAge","Cohort rotation ages (yrs)","t",{ph:"100, 100"}]]):""}
+  ${s.system==="Uneven-aged"||s.system==="Multi-aged / irregular"?G(b,[["cuttingCycle","Cutting cycle (yrs)","sel",{o:["10","12","15","20","25","30"]}],["diamObjectives","Diameter objectives, principal species","t",{wide:true,ph:'Sugar maple 20", yellow birch 20", red spruce 16"'}]]):""}
+  ${G(b,[["objective","Management objective","ta",{wide:true}],["guide","Silvicultural guide / reference","t",{wide:true,list:"dl-guide",ph:"Pick from the list or type one"}]])}
+  <datalist id="dl-guide">${GUIDES.map(g=>`<option value="${esc(g)}">`).join("")}</datalist>
   </section>
   <section class="card"><h2>Planned treatments</h2><p class="hint">The treatment schedule is built from these automatically.</p>
   ${G(b,[["noActivity","","chk",{o:["No activity prescribed this plan period"],wide:true}]]).replace(`data-p="${b}.noActivity"`,`data-p="${b}.noActivity" data-bool="1"`)}
@@ -436,20 +447,32 @@ function vStands(){
   </div>`;
 }
 function vTreatment(b,i){
-  return `<details open><summary>Treatment ${i+1}${getP(P,b+".code")?": "+esc(getP(P,b+".code")):""}${getP(P,b+".year")?" ("+esc(getP(P,b+".year"))+")":""}</summary><div class="inner">
-  ${G(b,[["year","Year","n"],["code","Treatment code","t",{list:"dl-trt"}],["season","Season","sel",{o:["Any","Spring","Summer","Fall","Winter","Frozen ground"]}],["pct","% of stand","n"],
-    ["description","Treatment description","ta",{wide:true}]])}
-  <details><summary>Prescription details (2026 Standards elements)</summary><div class="inner">${G(b,[
-    ["residualBA","Residual BA (outside groups)","n"],["groupSize","Group / patch size & range","t",{ph:"¼–½ acre"}],["cohorts","Age cohorts retained","sel",{o:["1","2","3","4+"]}],
-    ["retainChars","Characteristics of trees favored for retention/release","t",{wide:true,ph:"Red maple, pine and sugar maple in the overstory; vigorous well-formed hemlock in any position"}],
-    ["targets","Characteristics of trees favored for removal","t",{wide:true,ph:"UGS red maple, beech, and mature pine competing with AGS stems"}],
-    ["invasiveNeeded","Is invasive plant control necessary for success of this treatment?","radio",{o:["Yes","No"]}],
-    ["groupType","Group type (group/patch systems)","sel",{o:["Regeneration","Release","Salvage"]}],["groupPct","% of stand in groups","t",{ph:"20%"}],
-    ["residualSpecies","Residual species composition","t",{wide:true}],["canopyPosition","Canopy position of retained trees","t",{wide:true}],
-    ["retention","Retention in group / retention pattern","t",{wide:true,ph:"1-2 trees/acre"}],["regenGoals","Regeneration species goals","t",{wide:true}],
-    ["legacy","Legacy retention","t",{wide:true}],
-    ["invasiveControl","Invasive plant control plan","t",{wide:true}],["ampRemediation","AMP remediation plan","t",{wide:true}]])}
-  ${isAmend()?G(b,[["priorTreatment","Approved plan had (treatment)","t",{ph:"No Silvicultural Treatment"}],["priorYear","Approved plan year","t"],["amendReason","Reason for amending the prescription","t",{wide:true}]]):""}</div></details>
+  const t=getP(P,b)||{}, k=trtKind(t.code), Y=planYears();
+  const head=G(b,[["code","Treatment","sel",{o:TRT_OPTS}],["year","Year","sel",{o:Y}],...(k&&k!=="none"&&k!=="amp"?[["season","Season","sel",{o:["Any","Spring","Summer","Fall","Winter","Frozen ground"]}],["pct","% of stand treated","n"]]:[])]);
+  const RET=["retainChars","Characteristics of trees favored for retention/release","t",{wide:true,ph:"Vigorous, well-formed sugar maple, yellow birch and red spruce in the overstory"}];
+  const REM=["targets","Characteristics of trees favored for removal","t",{wide:true,ph:"UGS red maple and beech, mature white pine competing with AGS stems"}];
+  const INVQ=["invasiveNeeded","Is invasive plant control necessary for success of this treatment?","radio",{o:["Yes","No"]}];
+  const RBA=(l)=>["residualBA",l||"Residual BA (ft²/ac)","n"];
+  const REGEN=["regenGoals","Species favored for regeneration","t",{wide:true,ph:"Yellow birch, red spruce, sugar maple"}];
+  const SIZE=(l)=>["groupSize",l,"sel",{o:["1/10 acre","1/4 acre","1/4–1/2 acre","1/2 acre","1/2–1 acre","1–2 acres","2–5 acres","5+ acres"]}];
+  const PCT=(l)=>["groupPct",l,"sel",{o:["10%","15%","20%","25%","30%","35%","40%"]}];
+  const KEEP=["retention","Retention in groups / patches","sel",{o:["None","1–2 trees/acre","3–5 trees/acre","Legacy clumps","Seed trees"]}];
+  const F={
+    inter:[RBA(),RET,REM,INVQ],
+    ctr:[["cropTPA","Crop trees per acre","sel",{o:["20","25","30","40","50","60"]}],RBA(),["retainChars","Crop tree description (species, form, crown)","t",{wide:true,ph:"Sugar maple and yellow birch, AGS, dominant/codominant crowns"}],REM,INVQ],
+    sts:[RBA(),["qFactor","Residual diameter distribution / q-factor","sel",{o:["q 1.3","q 1.4","q 1.5","q 1.6","q 1.7","q 2.0"]}],RET,REM,INVQ],
+    group:[["groupType","Group type","sel",{o:["Regeneration","Release","Salvage"]}],SIZE("Group size"),PCT("% of stand regenerated in groups"),KEEP,REGEN,
+      ["betweenGroups","Treatment between groups","sel",{o:["Thin to residual BA","Single tree selection","Crop tree release","No treatment"]}],RBA("Residual BA between groups (ft²/ac)"),["cohorts","Age cohorts after treatment","sel",{o:["1","2","3","4+"]}],RET,REM,INVQ],
+    patch:[SIZE(t.code==="CC"?"Clearcut size":"Patch size"),...(t.code==="PC"?[PCT("% of stand in patches"),RBA("Residual BA outside patches (ft²/ac)")]:[]),KEEP,REGEN,RET,REM,INVQ],
+    shelter:[RBA(),RET,REGEN,["canopyPosition","Canopy position of retained trees","t",{wide:true}],...(t.code==="SWR"?[["legacy","Reserve trees kept through the next rotation","t",{wide:true}]]:[]),REM,INVQ],
+    inv:[["species","Species to be controlled","t",{wide:true,ph:"Leave blank to use the stand's invasives list"}],["invasiveControl","Control method and timing","ta",{wide:true}]],
+    amp:[["ampRemediation","AMP remediation","t",{wide:true}]],
+    none:[]
+  }[k]||[];
+  return `<details open><summary>Treatment ${i+1}${t.code?": "+esc(TRT_LABEL[t.code]||t.code):""}${t.year?" ("+esc(t.year)+")":""}</summary><div class="inner">
+  ${head}
+  ${k?`${G(b,F)}${G(b,[["description",k==="none"?"Notes":"Prescription notes","ta",{wide:true}]])}`:`<p class="hint">Pick a treatment to see the fields it needs.</p>`}
+  ${isAmend()?G(b,[["priorTreatment","Approved plan had (treatment)","t",{list:"dl-trtname",ph:"No Silvicultural Treatment"}],["priorYear","Approved plan year","t"],["amendReason","Reason for amending the prescription","t",{wide:true}]]):""}
   <button class="b s x" data-del="${b.replace(/\.\d+$/,"")}" data-i="${i}">Remove treatment</button></div></details>`;
 }
 
@@ -559,18 +582,34 @@ function standChecks(s){
   if(has(["NC","RTE","RA","VP","FW","OF","SP","SW"])) add("ESTA / special feature documentation","esta",v("esta"));
   if(!nf){
     add("Silvicultural objective","system",v("system"));
-    const even=s.system==="Even-aged"||s.system==="Two-aged";
-    if(s.system){ if(even){add("Present stand age","standAge",v("standAge"));add("Rotation age","rotationAge",v("rotationAge"))} else {add("Cutting cycle","cuttingCycle",v("cuttingCycle"));add("Diameter objectives","diamObjectives",v("diamObjectives"))} }
+    if(s.system==="Even-aged"){add("Present stand age","standAge",v("standAge"));add("Rotation age","rotationAge",v("rotationAge"))}
+    if(s.system==="Two-aged"){const two=k=>String(s[k]||"").split(/[,;/&]| and /).filter(x=>x.trim()).length>=2;add("Cohort ages (both cohorts)","standAge",two("standAge"));add("Cohort rotation ages (both cohorts)","rotationAge",two("rotationAge"))}
+    if(s.system==="Uneven-aged"||s.system==="Multi-aged / irregular"){add("Cutting cycle","cuttingCycle",v("cuttingCycle"));add("Diameter objectives, principal species","diamObjectives",v("diamObjectives"))}
     add("Management objective","objective",v("objective")||notes);
     add("Treatment, or 'No activity'","noActivity",s.noActivity||(s.treatments||[]).length);
-    (s.treatments||[]).forEach((t,i)=>{
-      add(`Treatment ${i+1}: year & code`,`treatments.${i}.year`,t.year&&t.code);
-      if(t.code&&t.code!=="NONE"&&!["INV","AMP"].includes(t.code)) add(`Treatment ${i+1}: trees targeted for removal`,`treatments.${i}.targets`,t.targets||t.description);
-    });
-    if((s.treatments||[]).some(t=>t.code&&!["NONE","INV","AMP"].includes(t.code))) add("Silvicultural guide","guide",v("guide"));
+    if(s.noActivity) add("Prescription rationale (no activity)","noActivityReason",v("noActivityReason"));
+    if((s.treatments||[]).some(t=>!["","none","inv","amp"].includes(trtKind(t.code)))) add("Silvicultural guide","guide",v("guide"));
     if(has(["S"])) add("Sugarbush: tapping & 25% non-maple noted","objective",/tap/i.test((s.objective||"")+(s.fieldNotes||"")));
   }
-  (s.treatments||[]).forEach((t,j)=>{if(!t.code||["INV","AMP","NONE"].includes(t.code))return;const q="treatments."+j+".";add("Trees favored for retention ("+t.code+")",q+"retainChars",t.retainChars||t.residualSpecies);add("Trees favored for removal ("+t.code+")",q+"targets",t.targets);add("Residual BA ("+t.code+")",q+"residualBA",t.residualBA||t.code==="CC");add("Invasive control necessary? ("+t.code+")",q+"invasiveNeeded",t.invasiveNeeded)});
+  (s.treatments||[]).forEach((t,j)=>{
+    const q="treatments."+j+".", k=trtKind(t.code), c=t.code||"Treatment "+(j+1), x=f=>String(t[f]??"").trim()!=="";
+    const A=(l,f,ok)=>add(l+" ("+c+")",q+f,ok===undefined?x(f):ok);
+    A("Treatment type","code",x("code"));A("Year","year");
+    if(!k||k==="none")return;
+    if(k==="inv"){A("Species to control","species",x("species")||(s.invasives||[]).some(i=>i.species));A("Control method","invasiveControl",x("invasiveControl")||x("description"));return}
+    if(k==="amp"){A("AMP remediation","ampRemediation",x("ampRemediation")||x("description"));return}
+    if(k!=="patch"||c==="PC") A("Residual BA","residualBA");
+    if(k==="ctr") A("Crop trees per acre","cropTPA");
+    if(k==="sts") A("Residual diameter distribution / q-factor","qFactor");
+    if(k==="group"){A("Group size","groupSize");A("% of stand in groups","groupPct");A("Retention in groups","retention");A("Regeneration species","regenGoals");A("Treatment between groups","betweenGroups")}
+    if(k==="patch"){A(c==="CC"?"Clearcut size":"Patch size","groupSize");if(c==="PC")A("% of stand in patches","groupPct");A("Regeneration species","regenGoals")}
+    if(k==="shelter") A("Regeneration species","regenGoals");
+    A(k==="ctr"?"Crop tree description":"Trees favored for retention","retainChars",x("retainChars")||x("residualSpecies"));
+    A("Trees favored for removal","targets");
+    A("Invasive control necessary?","invasiveNeeded");
+    if(k==="group"&&s.system==="Even-aged") add("Group selection is uneven-aged: check the silvicultural objective (Treatment "+(j+1)+")","system",false);
+    if((k==="sts")&&s.system==="Even-aged") add("Single tree selection is uneven-aged: check the silvicultural objective (Treatment "+(j+1)+")","system",false);
+  });
   const missing=L.filter(x=>!x[2]).map(x=>[x[0],x[1]]);
   return {total:L.length,done:L.length-missing.length,missing};
 }
