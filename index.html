@@ -103,7 +103,7 @@ td input{min-height:34px;padding:5px 6px}
 </head>
 <body>
 <header>
-  <h1>UVA Plan Data Entry</h1>
+  <h1>UVA Plan Data Entry <span id="appVer" style="font-size:12px;font-weight:500;opacity:.7"></span></h1>
   <select id="propPick" aria-label="Property"></select>
   <button class="b s" id="newProp">+ New property</button>
   <span class="sp"></span>
@@ -168,7 +168,9 @@ function blankProp(){return {
   map:{features:[],cruise:[],checkins:[],spacing:"",plots:""}
 }}
 
+const APP_VERSION=16, APP_DATE="Dec 7, 2026";
 let DB=lsGet()||{current:null,props:{}};
+const STALE_APP=(DB.appVersion||0)>APP_VERSION;
 if(!DB.current||!DB.props[DB.current]){const p=blankProp();DB.props[p.id]=p;DB.current=p.id}
 let P=DB.props[DB.current];
 const LIST=id=>[...document.querySelectorAll("#"+id+" option")].map(o=>o.value||o.textContent);
@@ -244,11 +246,26 @@ function regenSentence(s){
 }
 let tab="property", standIdx=0, saveTimer=null;
 
+function notice(html,warn){const old=document.getElementById("notice");if(old)old.remove();const b=document.createElement("div");b.id="notice";
+  b.style.cssText="position:sticky;top:0;z-index:60;margin:8px;padding:12px 14px;border-radius:10px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 2px 10px rgba(0,0,0,.2);"+(warn?"background:#fff4e0;color:#5a3a00;border:2px solid #b26b00":"background:var(--card);color:var(--ink);border:1px solid var(--line)");
+  b.innerHTML='<div style="flex:1;font-size:14px;line-height:1.4">'+html+'</div><button class="b s">OK</button>';b.querySelector("button").onclick=()=>b.remove();document.body.prepend(b);window.scrollTo(0,0)}
+const fmtWhen=t=>t?new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"unknown time";
+const standList=p=>`${(p.stands||[]).length} stand${(p.stands||[]).length===1?"":"s"} (${(p.stands||[]).map(s=>s.number).join(", ")})`;
+// Load a property from a file or the cloud. The opened copy always wins; a different copy already on the device is kept as a backup, and the user is told which was newer.
+function openCopy(merged,source){
+  const prev=DB.props[merged.id];let msg=`Opened <b>${esc(source)}</b>: saved ${esc(fmtWhen(merged.updated))}, ${esc(standList(merged))}.`,warn=false;
+  if(prev&&JSON.stringify(prev.stands)!==JSON.stringify(merged.stands)){
+    const bk=JSON.parse(JSON.stringify(prev));bk.id=uid();bk.backupOf=merged.id;if(bk.owners&&bk.owners[0])bk.owners[0].name=(bk.owners[0].name||"Property")+" (device copy before import)";DB.props[bk.id]=bk;
+    const newer=prev.updated&&merged.updated&&prev.updated>merged.updated;warn=newer;
+    msg+=` The copy already on this device (saved ${esc(fmtWhen(prev.updated))}, ${esc(standList(prev))}) is kept in the property list as "device copy before import".`+(newer?" <b>That device copy is newer than what you just opened.</b> If it's the one you want, pick it from the property list.":"");
+  }
+  DB.props[merged.id]=merged;DB.current=merged.id;P=merged;standIdx=0;persist();render();notice(msg,warn);
+}
 function persist(){
   P.updated=new Date().toISOString();
   if(typeof cloudSoon==="function")cloudSoon();
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(()=>{const ok=lsSet(DB);document.getElementById("saved").textContent=ok?("Saved on this device "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})):"Not saving! Export a file to keep your work";},250);
+  saveTimer=setTimeout(()=>{if(!STALE_APP)DB.appVersion=APP_VERSION;const ok=lsSet(DB);document.getElementById("saved").textContent=ok?("Saved on this device "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})):"Not saving! Export a file to keep your work";},250);
 }
 
 /* ---------- path helpers ---------- */
@@ -379,7 +396,7 @@ function vStands(){
     ["community","Natural community type","sel",{o:NCOMM}],["sRank","Conservation rank (state)","sel",{o:["S1","S2","S3","S4","S5"]}],["eoRank","Occurrence rank","sel",{o:["A","B","C","D"]}],["standType","SAF cover type (or NE photo-guide type)","sel",{o:[{g:"SAF forest cover types (Eyre 1980)"},...SAF_TYPES,{g:"NE aerial photo guide types"},...["BS – Black spruce","BS/T – Black spruce–tamarack","RS – Red spruce","RS/BF – Red spruce–balsam fir","RP – Red pine","WP – Eastern white pine","H – Eastern hemlock","WP/H – White pine–hemlock","PP – Pitch pine","AWC – Atlantic white-cedar","Asp – Aspen","WB – White birch","SM – Sugar maple","RM – Red maple","RO – Northern red oak","B/SM – Beech–sugar maple","SM/B/YB – Sugar maple–beech–yellow birch","WO/BO/RO – White oak–black oak–northern red oak","WP/RO/RM – White pine–red oak–red maple","RS/SM/B – Red spruce–sugar maple–beech","WB/RS/BF – White birch–red spruce–balsam fir","Other – Other (describe in stand notes)"]]}],
     ["ageStructure","Age class structure","t",{ph:"Sapling – large sawlog"}],["ageClasses","Age classes (cohorts)","sel",{o:["1","2","3","4+"]}],
     ["soils","Dominant soil series","t",{list:"dl-soils"}],["siteClass","Site class","sel",{o:["I","II","III","IV"]}],["siteBasis","Site class basis","t",{ph:"Soil series / site index"}],
-    ["narrative","Stand narrative","ta",{wide:true,hint:(s.subcat||[]).includes("SW")?"Required for Significant Wildlife Habitat":"Optional for Productive Forestland / Sugarbush; needed for ESTA and open land"}],
+    ["narrative","Stand narrative","ta",{wide:true,hint:(s.subcat||[]).includes("SW")?"Required for Significant Wildlife Habitat":"Optional for Productive Forestland / Sugarbush; needed for ESTA and open land. The plan's narrative also adds the stocking description and stand notes."}],
   ])}
   ${isAmend()?`<div class="amendbox">${G(b,[["amendScope","What this amendment changes in this stand","sel",{o:AMEND_SCOPE,hint:"Leave blank if this stand isn't amended"}],["amendReason","Reason for amending the prescription","ta",{wide:true}]])}</div>`:""}</section>
   <section class="card"><h2>Inventory</h2>${G(b,[
@@ -399,7 +416,7 @@ function vStands(){
   ${R(b+".species",[["species","Species","sel",{o:SPECIES}],["pct","% of BA","n"]],"2fr 1fr","Add species")}
   <div class="tot ${totCls}" id="spTot">Total: ${c.spTotal||0}%${c.spTotal&&c.spTotal!==100?" (should be 100)":""}</div>
   ${c.cover?`<p class="calc"><b>Cover type line:</b> ${esc(c.cover)}${c.spBA?`<br><b>BA by species (ft²/ac):</b> ${esc(c.spBA)}`:""}</p>`:""}
-  ${G(b,[["stocking","Stocking description","ta",{wide:true}]])}
+  ${G(b,[["stocking","Stocking description","ta",{wide:true,hint:"Prints in the plan as part of the stand narrative"}]])}
   <details><summary>Diameter distribution (required for forested stands; Claude builds it if you send tally sheets)</summary><div class="inner tw"><p class="hint">Type BA/ac and Trees/ac fills in: BA ÷ (0.005454 × class DBH²). The 24+ class uses 26". Type over Trees/ac if you have counts. AGS BA/ac feeds the plan's "Acceptable Basal Area" by 4–10", 12–16" and 18"+ ranges. Live trees 4" and up count toward BA; snags go in their own column and stay out of BA.</p><table><thead><tr><th>DBH class</th><th>Trees/ac</th><th>BA/ac</th><th>AGS BA/ac</th><th>Snags/ac</th></tr></thead><tbody>
   ${s.diam.map((d,i)=>`<tr><td>${esc(d.cls)}"</td>${["tpa","ba","ags","snags"].map(k=>`<td><input inputmode="decimal" data-p="${b}.diam.${i}.${k}" value="${esc(d[k])}"></td>`).join("")}</tr>`).join("")}
   <tr id="diamTot">${diamTotHTML(s)}</tr>
@@ -425,7 +442,7 @@ function vStands(){
     ["treatHistory","UVA treatment history (prior plan prescribed vs. done)","ta",{wide:true}],["landHistory","Land use / stand history","ta",{wide:true}],
     ["health","Forest health narrative (insects, disease, damage)","ta",{wide:true}],
     ["ampObserved","AMP implementation observed","radio",{o:AMP_CLASSES,wide:true}],["ampDescription","AMP description","t",{wide:true,ph:"AMPs appear to be in place."}],["ampRemediation","AMP remediation plan","t",{wide:true,ph:"N/A, or e.g. Install waterbars in conjunction with treatment scheduled for 2029"}],
-    ["reserveCondition","Reserve forest condition (RF only)","ta",{wide:true}],["esta","ESTA / special feature documentation","ta",{wide:true}],["notes","Stand notes (access, landings, operability)","ta",{wide:true}]])}
+    ["reserveCondition","Reserve forest condition (RF only)","ta",{wide:true}],["esta","ESTA / special feature documentation","ta",{wide:true}],["notes","Stand notes (access, landings, operability)","ta",{wide:true,hint:"Prints in the plan as part of the stand narrative"}]])}
   </section>
   <section class="card ${nonForest?"hide":""}"><h2>Management objectives</h2>${G(b,[
     ["system","Long range silvicultural objective","sel",{o:["Even-aged","Two-aged","Uneven-aged","Multi-aged / irregular"]}]])}
@@ -665,6 +682,7 @@ function vExport(){
   const types=(P.plan.types||[]);
   const tally=P.stands.filter(s=>s.dataSource==="tally sheets").map(s=>s.number);
   return `${cloud}<section class="card"><h2>Save the data file</h2>
+  <p class="calc"><b>You're saving:</b> ${esc((P.owners[0]&&P.owners[0].name)||"New property")}, ${esc(standList(P))}, last change ${esc(fmtWhen(P.updated))}. App version ${APP_VERSION} (${APP_DATE}).</p>
   <p>Download one data file for this property. Save it into the owner's folder in <b>Management Plans</b>, then tell Claude "build the plan for ${esc(ownerSlug())}".</p>
   ${canShareFiles()?`<p><button class="b p" id="doShare">Save to OneDrive / share…</button></p><p class="hint">Pick <b>OneDrive</b> in the share menu and save into Desktop › Management Plans › <b>${esc(ownerSlug())}</b>. Needs signal, so do it when you're back in service.${P.lastShared?` Last shared ${esc(new Date(P.lastShared).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}.`:""}</p>`:""}
   <p><button class="b${canShareFiles()?"":" p"}" id="doExport">Download ${esc(fileName())}</button> <label class="b" style="position:relative;display:inline-flex;align-items:center;overflow:hidden">Open a saved data file<input type="file" id="importFile" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0"></label></p>
@@ -778,7 +796,7 @@ document.addEventListener("click",e=>{
 document.getElementById("propPick").addEventListener("change",e=>{DB.current=e.target.value;P=DB.props[DB.current];standIdx=0;persist();render()});
 function exportFile(){
   const out=JSON.parse(JSON.stringify(P));
-  out.format="uva-plan-data"; out.formatVersion=1; out.exported=new Date().toISOString();
+  out.format="uva-plan-data"; out.formatVersion=1; out.appVersion=APP_VERSION; out.exported=new Date().toISOString();
   out.computed={schedule:schedule(),stands:P.stands.map(s=>({number:s.number,...standCalc(s)})),issues:issues()};
   const blob=new Blob([JSON.stringify(out,null,2)],{type:"application/json"});
   if(arguments[0]==="share"){const f=new File([blob],fileName().replace(/\.json$/,".txt"),{type:"text/plain"});
@@ -791,10 +809,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="importFile")retur
   try{const d=JSON.parse(await f.text());if(d.format!=="uva-plan-data")throw new Error("Not a plan data file");
     delete d.computed;delete d.format;delete d.formatVersion;delete d.exported;
     const base=blankProp();const merged=Object.assign(base,d);if(!merged.id)merged.id=uid();
-    // Never silently keep the device copy (confirm() is blocked in some apps): the file wins, and the device copy is kept as a backup if it differs.
-    const prev=DB.props[merged.id];
-    if(prev&&JSON.stringify(prev.stands)!==JSON.stringify(merged.stands)){const bk=JSON.parse(JSON.stringify(prev));bk.id=uid();bk.backupOf=merged.id;if(bk.owners&&bk.owners[0])bk.owners[0].name=(bk.owners[0].name||"Property")+" (device copy before import)";DB.props[bk.id]=bk}
-    DB.props[merged.id]=merged;DB.current=merged.id;P=merged;tab="property";standIdx=0;persist();render();
+    tab="property";openCopy(merged,f.name);
   }catch(err){alert("Couldn't open that file: "+err.message)}
   e.target.value="";
 });
@@ -1165,10 +1180,9 @@ async function cloudOpen(id){
   const it=(cloudList||[]).find(x=>x.id===id);if(!it)return;
   let p;try{p=JSON.parse(it.json)}catch(e){alert("That copy couldn't be read.");return}
   const local=DB.props[p.id];
-  if(local&&local.updated&&p.updated&&local.updated>p.updated&&!confirm("This phone has newer changes to "+it.name+" than the copy from Claude. Replace them anyway?"))return;
   const keepImg=local&&local.map&&local.map.refImage;
   const merged=Object.assign(blankProp(),p);if(keepImg){merged.map=merged.map||{};merged.map.refImage=keepImg}
-  DB.props[merged.id]=merged;DB.current=merged.id;P=merged;tab="stands";standIdx=0;persist();render();window.scrollTo(0,0);
+  tab="stands";openCopy(merged,"the copy synced with Claude");
 }
 function cloudPanel(compact){
   if(!CDB)return "";
@@ -1240,6 +1254,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-spcheck],[
 let DL=null;
 if(window.claude&&window.claude.use){window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}
 render();
+document.getElementById("appVer").textContent="v"+APP_VERSION;
+if(STALE_APP)notice(`<b>This is an old copy of the app (v${APP_VERSION}).</b> A newer version (v${DB.appVersion}) already saved data on this device. Close this and open the newest <b>UVA Plan Data Entry.html</b> in _Plan Tools, so you don't save from an old copy.`,true);
 </script>
 </body>
 </html>
