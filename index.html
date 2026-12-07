@@ -139,7 +139,7 @@ function blankStand(n){return {
   invMethod:"Point (variable radius)", invDate:"", points:"", baf:"10", dataSource:"hand",
   qmd:"", baTotal:"", baMin:"", baMax:"", ags:"", ugs:"",
   species:[{species:"",pct:""}], stocking:"",
-  diam:[6,8,10,12,14,16,18,20,22,"24+"].map(c=>({cls:String(c),tpa:"",ba:"",ags:"",snags:""})),
+  diam:[4,6,8,10,12,14,16,18,20,22,"24+"].map(c=>({cls:String(c),tpa:"",ba:"",ags:"",snags:""})),
   regen:[{species:"",stems:"",size:""}], regenNarrative:"", regenBarriers:"",
   invasives:[], invasiveLevel:"None",
   browseIntensity:"", browsePattern:"",
@@ -210,6 +210,7 @@ function migrateProp(p){
     if(st.ampObserved==null)st.ampObserved=AMP_LEGACY[st.ampStatus]||"";
     ["narrative","prevActivity","prevYear","regenClass","amendScope","amendReason","ampDescription","ampRemediation"].forEach(k=>{if(st[k]==null)st[k]=""});
     (st.diam||[]).forEach(d=>{if(d.ags==null)d.ags=""});
+    if(Array.isArray(st.diam)&&st.diam.length&&!st.diam.some(d=>String(d.cls)==="4"))st.diam.unshift({cls:"4",tpa:"",ba:"",ags:"",snags:""});
   });
   if(!p.plan.amendment)p.plan.amendment={kinds:[],parcel:[],mapChanged:false};
   if(p.plan.expirationYear==null)p.plan.expirationYear="";
@@ -389,7 +390,7 @@ function vStands(){
   <div class="tot ${totCls}" id="spTot">Total: ${c.spTotal||0}%${c.spTotal&&c.spTotal!==100?" (should be 100)":""}</div>
   ${c.cover?`<p class="calc"><b>Cover type line:</b> ${esc(c.cover)}${c.spBA?`<br><b>BA by species (ft²/ac):</b> ${esc(c.spBA)}`:""}</p>`:""}
   ${G(b,[["stocking","Stocking description","ta",{wide:true}]])}
-  <details><summary>Diameter distribution (required for forested stands; Claude builds it if you send tally sheets)</summary><div class="inner tw"><p class="hint">Type BA/ac and Trees/ac fills in: BA ÷ (0.005454 × class DBH²). The 24+ class uses 26". Type over Trees/ac if you have counts. AGS BA/ac feeds the plan's "Acceptable Basal Area" by 6–10", 12–16" and 18"+ ranges.</p><table><thead><tr><th>DBH class</th><th>Trees/ac</th><th>BA/ac</th><th>AGS BA/ac</th><th>Snags/ac</th></tr></thead><tbody>
+  <details><summary>Diameter distribution (required for forested stands; Claude builds it if you send tally sheets)</summary><div class="inner tw"><p class="hint">Type BA/ac and Trees/ac fills in: BA ÷ (0.005454 × class DBH²). The 24+ class uses 26". Type over Trees/ac if you have counts. AGS BA/ac feeds the plan's "Acceptable Basal Area" by 4–10", 12–16" and 18"+ ranges. Live trees 4" and up count toward BA; snags go in their own column and stay out of BA.</p><table><thead><tr><th>DBH class</th><th>Trees/ac</th><th>BA/ac</th><th>AGS BA/ac</th><th>Snags/ac</th></tr></thead><tbody>
   ${s.diam.map((d,i)=>`<tr><td>${esc(d.cls)}"</td>${["tpa","ba","ags","snags"].map(k=>`<td><input inputmode="decimal" data-p="${b}.diam.${i}.${k}" value="${esc(d[k])}"></td>`).join("")}</tr>`).join("")}
   <tr id="diamTot">${diamTotHTML(s)}</tr>
   </tbody></table></div></details>
@@ -399,7 +400,7 @@ function vStands(){
   ${G(b,[["regenStocking","Overall stocking","sel",{o:REGEN_STOCK}],["regenDist","Distribution","sel",{o:REGEN_DIST}],["regenClass","Regeneration classification","sel",{o:REGEN_CLASSES,hint:"Blank: worked out from stems/ac below"}]])}
   <div class="l" style="margin-top:8px">Species present</div>
   ${R(b+".regen",[["species","Species","sel",{o:SPECIES}],["size","Size","sel",{o:REGEN_SIZE}],["abundance","Abundance","sel",{o:REGEN_ABUND}],["stems","Stems/ac","t"]],"1.6fr 1fr 1fr .9fr","Add species",{tpl:{species:"",size:"",abundance:"",stems:""}})}
-  <span class="hint">Seedling: under 1" DBH · Sapling: 1–4.9" DBH · Stems/ac fills from abundance: ${REGEN_ABUND.map(a=>a+" "+REGEN_RANGE[a]).join(" · ")}. Type over it if you counted.</span>
+  <span class="hint">Seedling: under 1" DBH · Sapling: 1–3.9" DBH · Stems/ac fills from abundance: ${REGEN_ABUND.map(a=>a+" "+REGEN_RANGE[a]).join(" · ")}. Type over it if you counted.</span>
   ${G(b,[["regenBarrierList","Barriers to regeneration","chk",{o:REGEN_BARRIERS,wide:true}],["regenBarriers","Other barrier notes (optional)","t",{wide:true}]])}
   ${regenSentence(s)?`<p class="calc"><b>Plan text:</b> ${esc(regenSentence(s))}</p>`:""}
   <details${s.regenNarrative?" open":""}><summary>Extra regeneration notes (optional)</summary><div class="inner">${G(b,[["regenNarrative","","ta",{wide:true,ph:"Anything the dropdowns don't cover"}]])}</div></details></div>
