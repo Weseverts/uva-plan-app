@@ -157,7 +157,7 @@ function blankProp(){return {
   owners:[{name:"",address:"",phone:"",email:""}],
   decisionMaker:"",
   transfer:{prevOwner:"",transferDate:"",deedBookPage:"",prevSpan:"",notes:""},
-  property:{town:"",span:"",glAcres:"",enrolledAcres:"",orthophoto:"",bioRegion:"",location:"",objectives:"",description:"",wildlife:"",cultural:"",recreation:""},
+  property:{town:"",span:"",towns:[],glAcres:"",enrolledAcres:"",orthophoto:"",bioRegion:"",location:"",objectives:"",description:"",wildlife:"",cultural:"",recreation:""},
   soils:[{series:"",description:"",siteIndex:""}],
   aquatic:{intermittent:{p:"",n:""},perennial:{p:"",n:""},ponds:{p:"",n:""},wet12:{p:"",n:""},wet3:{p:"",n:""}},
   amp:{rating:"",summary:"",deficiencies:"",fullyObserved:false},
@@ -168,7 +168,7 @@ function blankProp(){return {
   map:{features:[],cruise:[],checkins:[],spacing:"",plots:""}
 }}
 
-const APP_VERSION=16, APP_DATE="Dec 7, 2026";
+const APP_VERSION=17, APP_DATE="Dec 10, 2026";
 let DB=lsGet()||{current:null,props:{}};
 const STALE_APP=(DB.appVersion||0)>APP_VERSION;
 if(!DB.current||!DB.props[DB.current]){const p=blankProp();DB.props[p.id]=p;DB.current=p.id}
@@ -206,6 +206,7 @@ function normSp(x){
   return t;
 }
 function migrateProp(p){
+  if(p.property&&!Array.isArray(p.property.towns))p.property.towns=[];
   (p.stands||[]).forEach(st=>{
     const m=String(st.community||"").trim().match(/^S\s*([1-5])\s*([A-D])?$/i);
     if(m){if(!st.sRank)st.sRank="S"+m[1];if(m[2]&&!st.eoRank)st.eoRank=m[2].toUpperCase();st.community=""}
@@ -262,7 +263,7 @@ function openCopy(merged,source){
   DB.props[merged.id]=merged;DB.current=merged.id;P=merged;standIdx=0;persist();render();notice(msg,warn);
 }
 function persist(){
-  P.updated=new Date().toISOString();
+  syncTowns();P.updated=new Date().toISOString();
   if(typeof cloudSoon==="function")cloudSoon();
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{if(!STALE_APP)DB.appVersion=APP_VERSION;const ok=lsSet(DB);document.getElementById("saved").textContent=ok?("Saved on this device "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})):"Not saving! Export a file to keep your work";},250);
@@ -336,6 +337,10 @@ function vProperty(){
     ["orthophoto","Orthophoto #","t"],["bioRegion","Biophysical region","sel",{o:["Champlain Valley","Champlain Hills","Northern Green Mountains","Southern Green Mountains","Northern Vermont Piedmont","Southern Vermont Piedmont","Northeastern Highlands","Taconic Mountains","Vermont Valley","Central Piedmont"]}],
     ["location","Location / access","t",{wide:true,ph:"e.g., Frontage on Maple Lane; woods road from the north field"}],
     ["objectives","Landowner objectives","ta",{wide:true}],["description","Property description / history","ta",{wide:true,hint:"Easements, leases, carbon or cost-share agreements, history of use"}]])}
+  </section>
+  <section class="card"><h2>Parcel in more than one town</h2><p class="hint">Only for a parcel split by a town line. Add one row per town, each with its own SPAN. Each stand then gets acres by town, the plan lists both SPANs with an acreage-by-town table, the map lists acres in each town, and a separate Parcel Data Entry Form is made for each town. Leave empty for a one-town parcel.</p>
+  ${R("property.towns",[["town","Town","t"],["span","SPAN","t",{ph:"111-034-11565"}],["glAcres","Grand list acres","n"],["enrolledAcres","Enrolled acres","n"]],"1fr 1.2fr .8fr .8fr","Add town")}
+  ${multiTown()?`<p class="hint">Town(s) and SPAN(s) above are filled from these rows.</p>`:""}
   </section>`;
 }
 function vResources(){
@@ -392,6 +397,7 @@ function vStands(){
   ${G(b,[["fieldNotes","","ta",{wide:true,big:true,ph:"e.g. Fir's falling apart, lots of brown rot. Ash is all still alive but EAB is one town south. Regen's good, red maple and fir, some browse on the softwood..."}]])}</section>
   <section class="card"><h2>Stand ${esc(s.number)}${s.name?": "+esc(s.name):""}</h2>${G(b,[
     ["number","Stand #","t"],["name","Stand name / cover type","t"],["acres","Mapped acres","n"],
+    ...(multiTown()?townList().map(t=>["townAcres."+t,"Acres in "+t,"n",{hint:"Part of this stand inside "+t}]):[]),
     ["subcat","Enrollment subcategory","chk",{o:["PF","S","RF","SW","SP","NC","RTE","RA","VP","FW","OF","M","SIV","OI"],wide:true,hint:"PF productive · S sugarbush · RF reserve · SIV site IV · OI open/idle ag"}],
     ["community","Natural community type","sel",{o:NCOMM}],["sRank","Conservation rank (state)","sel",{o:["S1","S2","S3","S4","S5"]}],["eoRank","Occurrence rank","sel",{o:["A","B","C","D"]}],["standType","SAF cover type (or NE photo-guide type)","sel",{o:[{g:"SAF forest cover types (Eyre 1980)"},...SAF_TYPES,{g:"NE aerial photo guide types"},...["BS – Black spruce","BS/T – Black spruce–tamarack","RS – Red spruce","RS/BF – Red spruce–balsam fir","RP – Red pine","WP – Eastern white pine","H – Eastern hemlock","WP/H – White pine–hemlock","PP – Pitch pine","AWC – Atlantic white-cedar","Asp – Aspen","WB – White birch","SM – Sugar maple","RM – Red maple","RO – Northern red oak","B/SM – Beech–sugar maple","SM/B/YB – Sugar maple–beech–yellow birch","WO/BO/RO – White oak–black oak–northern red oak","WP/RO/RM – White pine–red oak–red maple","RS/SM/B – Red spruce–sugar maple–beech","WB/RS/BF – White birch–red spruce–balsam fir","Other – Other (describe in stand notes)"]]}],
     ["ageStructure","Age class structure","t",{ph:"Sapling – large sawlog"}],["ageClasses","Age classes (cohorts)","sel",{o:["1","2","3","4+"]}],
@@ -630,9 +636,25 @@ function standChecks(s){
   const missing=L.filter(x=>!x[2]).map(x=>[x[0],x[1]]);
   return {total:L.length,done:L.length-missing.length,missing};
 }
+function townList(){return (P.property.towns||[]).map(t=>String(t.town||"").trim().replace(/\./g,"")).filter(Boolean)}
+function multiTown(){return townList().length>1}
+function syncTowns(){ // two-town parcel: keep town/span/acres totals in step with the town rows, and give every stand a townAcres map
+  if(!multiTown())return;const T=P.property.towns.filter(t=>t.town);
+  P.property.town=T.map(t=>t.town).join(" and ");P.property.span=T.map(t=>t.span).filter(Boolean).join("; ");
+  const sum=k=>{const v=T.map(t=>num(t[k]));return v.every(x=>x!=null)?String(Math.round(v.reduce((a,b)=>a+b,0)*100)/100):""};
+  if(sum("glAcres"))P.property.glAcres=sum("glAcres");if(sum("enrolledAcres"))P.property.enrolledAcres=sum("enrolledAcres");
+  P.stands.forEach(s=>{s.townAcres=s.townAcres||{};townList().forEach(t=>{if(s.townAcres[t]==null)s.townAcres[t]=""})});
+}
 function issues(){
   const L=[];
   const add=(lv,t)=>L.push([lv,t]);
+  if(multiTown()){
+    townList().forEach(t=>{const row=P.property.towns.find(x=>String(x.town||"").trim().replace(/\./g,"")===t);if(!row.span)add("bad",`SPAN missing for ${t}`);
+      const en=num(row.enrolledAcres),st=P.stands.reduce((a,s)=>a+(num((s.townAcres||{})[t])||0),0);
+      if(en!=null&&Math.abs(st-en)>0.05)add("warn",`${t}: stand acres in town total ${Math.round(st*100)/100} but enrolled acres there are ${en}`)});
+    P.stands.forEach(s=>{const ta=s.townAcres||{},v=townList().map(t=>num(ta[t])||0),tot=v.reduce((a,b)=>a+b,0);
+      if(!v.some(Boolean))add("warn",`Stand ${s.number||"?"}: enter acres by town`);else if(num(s.acres)!=null&&Math.abs(tot-num(s.acres))>0.05)add("warn",`Stand ${s.number||"?"}: acres by town (${Math.round(tot*100)/100}) don't add up to mapped acres (${s.acres})`)});
+  }
   if(!P.owners.some(o=>o.name)) add("bad","No owner name entered");
   if(!P.property.span) add("bad","SPAN missing");
   if(!P.property.town) add("bad","Town missing");
